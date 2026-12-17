@@ -13,8 +13,8 @@
  */
 
 /*
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : Fábio Alexandre Coragem Espírito Santo
+ *  STUDENT NUMBER : 132325
  *  STUDENT NAME :
  *  STUDENT NUMBER :
  */
@@ -43,6 +43,7 @@
 #include <string.h>
 
 #include "GraphDominatingSets.h"
+#include "Counters.h"
 
 /* ========================================================================= */
 /* FUNCTIONS TO BE IMPLEMENTED BY STUDENTS (TODO)                             */
@@ -62,13 +63,46 @@ bool GraphIsDominatingSetMode(const Graph* g, const IndicesSet* vertSet,
                               DominanceType dom_type) {
   if (!g || !vertSet) return false;
 
-  // TODO: Verify range matching between g and vertSet.
+  if (IndicesSetGetRange(vertSet) != GraphGetNumVertices(g)) return false;
 
-  // TODO: Iterate over all vertices v
+  g_dominance_checks++;
+  const IndicesSet* iSet = GraphGetActiveVertices(g);
 
-  // TODO: ...
+  uint16_t num = GraphGetNumVertices(g);
+  uint16_t buffer[num];
 
-  return false;
+  bool found = false;
+  
+  for (int v = IndicesSetGetFirstElem(iSet); v != -1; v = IndicesSetGetNextElemFrom(iSet, v))
+  {
+    g_vertex_checks ++;
+    if (!IndicesSetContains(vertSet, v)) {
+
+      uint32_t num_neighbors;
+      if (dom_type == DOMINANCE_OUT) {
+        num_neighbors = GraphGetActiveInNeighbors(g, v, buffer);
+      } else {
+        num_neighbors = GraphGetActiveOutNeighbors(g, v, buffer);
+      }
+      
+      for (uint32_t i = 0; i < num_neighbors; i++)
+      {
+        g_neighbor_checks++;
+        if (IndicesSetContains(vertSet, buffer[i])) {
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        return false;
+      }
+
+    }
+    found = false;
+  }
+
+  return true;
 }
 
 bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
