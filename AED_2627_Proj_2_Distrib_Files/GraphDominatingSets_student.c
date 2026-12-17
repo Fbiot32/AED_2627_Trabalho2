@@ -122,14 +122,40 @@ bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
 IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
                                              DominanceType dom_type) {
   if (!g) return NULL;
+  
+  uint16_t range = GraphGetNumVertices(g);
+  IndicesSet* inSet = IndicesSetCreateEmpty(range);
 
-  // TODO: Create an empty candidate set.
+  if (inSet == NULL) {
+    return NULL;
+  }
 
-  // TODO: Iterate over all candidates
+  IndicesSet* best = NULL;
+  uint32_t bestElements = range + 1;
 
-  // TODO: ...
+  while (IndicesSetNextSubset(inSet))
+  {
+    g_subsets_generated++;
 
-  return NULL;
+    if (GraphIsDominatingSetMode(g, inSet, dom_type)) {
+      g_solutions_found++;
+
+      uint32_t inElements = IndicesSetGetNumElems(inSet);
+
+      if (inElements < bestElements) {
+        g_best_updates++;
+
+        bestElements = inElements;
+
+        IndicesSetDestroy(&best);
+        best = IndicesSetCreateCopy(inSet);
+
+      }
+    }
+  }
+
+  IndicesSetDestroy(&inSet);
+  return best;
 }
 
 IndicesSet* GraphComputeMinDominatingSet(const Graph* g) {
