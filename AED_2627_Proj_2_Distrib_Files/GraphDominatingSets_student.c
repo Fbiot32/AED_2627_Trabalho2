@@ -41,6 +41,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "GraphDominatingSets.h"
 #include "Counters.h"
@@ -122,39 +123,44 @@ bool GraphIsDominatingSet(const Graph* g, const IndicesSet* vertSet) {
 IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
                                              DominanceType dom_type) {
   if (!g) return NULL;
-  
-  uint16_t range = GraphGetNumVertices(g);
-  IndicesSet* inSet = IndicesSetCreateEmpty(range);
 
-  if (inSet == NULL) {
+  uint16_t range = GraphGetNumVertices(g);
+
+  if (IndicesSetIsEmpty(GraphGetActiveVertices(g))) {
+    return IndicesSetCreateEmpty(range);
+  }
+  
+  IndicesSet* candidate = IndicesSetCreateEmpty(range);
+
+  if (candidate == NULL) {
     return NULL;
   }
 
   IndicesSet* best = NULL;
   uint32_t bestElements = range + 1;
 
-  while (IndicesSetNextSubset(inSet))
+  while (IndicesSetNextSubset(candidate))
   {
     g_subsets_generated++;
 
-    if (GraphIsDominatingSetMode(g, inSet, dom_type)) {
+    if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
       g_solutions_found++;
 
-      uint32_t inElements = IndicesSetGetNumElems(inSet);
+      uint32_t candidateElements = IndicesSetGetNumElems(candidate);
 
-      if (inElements < bestElements) {
+      if (candidateElements < bestElements) {
         g_best_updates++;
 
-        bestElements = inElements;
+        bestElements = candidateElements;
 
         IndicesSetDestroy(&best);
-        best = IndicesSetCreateCopy(inSet);
+        best = IndicesSetCreateCopy(candidate);
 
       }
     }
   }
 
-  IndicesSetDestroy(&inSet);
+  IndicesSetDestroy(&candidate);
   return best;
 }
 
@@ -175,14 +181,45 @@ IndicesSet* GraphComputeMinDominatingSet(const Graph* g) {
 IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
                                                    DominanceType dom_type) {
   if (!g) return NULL;
+  
+  uint16_t range = GraphGetNumVertices(g);
 
-  // TODO: Create an empty candidate set.
+  if (IndicesSetIsEmpty(GraphGetActiveVertices(g))) {
+    return IndicesSetCreateEmpty(range);
+  }
 
-  // TODO: Iterate over all candidates
+  IndicesSet* candidate = IndicesSetCreateEmpty(range);
 
-  // TODO: ...
+  if (candidate == NULL) {
+    return NULL;
+  }
 
-  return NULL;
+  IndicesSet* best = NULL;
+  double bestWeight = INFINITY;
+
+  while (IndicesSetNextSubset(candidate))
+  {
+    g_subsets_generated++;
+
+    if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
+      g_solutions_found++;
+
+      double candidateWeight = GraphComputeSetVertexWeight(g, candidate);
+
+      if (candidateWeight < bestWeight) {
+        g_best_updates++;
+
+        bestWeight = candidateWeight;
+
+        IndicesSetDestroy(&best);
+        best = IndicesSetCreateCopy(candidate);
+
+      }
+    }
+  }
+
+  IndicesSetDestroy(&candidate);
+  return best;
 }
 
 IndicesSet* GraphComputeMinWeightDominatingSet(const Graph* g) {
