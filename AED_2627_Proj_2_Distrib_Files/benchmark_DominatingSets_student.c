@@ -57,20 +57,23 @@
 
 #if defined(_WIN32) || defined(_WIN64)
 #include <windows.h>
-static double get_time_ms(void) {
+static double get_time_ms(void)
+{
   LARGE_INTEGER freq, counter;
   QueryPerformanceFrequency(&freq);
   QueryPerformanceCounter(&counter);
   return ((double)counter.QuadPart * 1000.0) / (double)freq.QuadPart;
 }
 #elif defined(CLOCK_MONOTONIC)
-static double get_time_ms(void) {
+static double get_time_ms(void)
+{
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0;
 }
 #else
-static double get_time_ms(void) {
+static double get_time_ms(void)
+{
   return ((double)clock() / (double)CLOCKS_PER_SEC) * 1000.0;
 }
 #endif
@@ -79,22 +82,23 @@ static double get_time_ms(void) {
 /* Estrutura de Dados dos Resultados do Benchmark                            */
 /* ========================================================================= */
 
-typedef struct {
-  char topology_name[32]; /**< Nome da topologia (ex: "ErdosRenyi", "Star",
-                             "Grid") */
-  uint16_t num_vertices;  /**< Número de vértices V */
-  uint32_t num_edges;     /**< Número de arestas E */
-  bool is_digraph;        /**< true se dígrafo, false se não-orientado */
-  bool is_weighted; /**< true se otimização por peso, false por cardinalidade */
+typedef struct
+{
+  char topology_name[32];  /**< Nome da topologia (ex: "ErdosRenyi", "Star",
+                              "Grid") */
+  uint16_t num_vertices;   /**< Número de vértices V */
+  uint32_t num_edges;      /**< Número de arestas E */
+  bool is_digraph;         /**< true se dígrafo, false se não-orientado */
+  bool is_weighted;        /**< true se otimização por peso, false por cardinalidade */
   DominanceType dom_type;  /**< DOMINANCE_OUT ou DOMINANCE_IN */
   double edge_probability; /**< Probabilidade de aresta p (se aplicável) */
   double time_ms;          /**< Tempo de execução em milissegundos */
   uint64_t
-      subsets_generated;     /**< Contador g_subsets_generated (deve ser 2^V) */
-  uint64_t dominance_checks; /**< Contador g_dominance_checks */
-  uint64_t vertex_checks;    /**< Contador g_vertex_checks */
-  uint64_t neighbor_checks;  /**< Contador g_neighbor_checks */
-  uint64_t solutions_found;  /**< Contador g_solutions_found */
+      subsets_generated;      /**< Contador g_subsets_generated (deve ser 2^V) */
+  uint64_t dominance_checks;  /**< Contador g_dominance_checks */
+  uint64_t vertex_checks;     /**< Contador g_vertex_checks */
+  uint64_t neighbor_checks;   /**< Contador g_neighbor_checks */
+  uint64_t solutions_found;   /**< Contador g_solutions_found */
   uint32_t opt_solution_size; /**< Cardinalidade |D| da solução ótima */
   double opt_solution_weight; /**< Peso acumulado da solução ótima */
 } BenchmarkResult;
@@ -103,16 +107,20 @@ typedef struct {
 /* Utilitários de Exportação CSV e Impressão                                 */
 /* ========================================================================= */
 
-static void write_csv_header(FILE* f) {
-  if (!f) return;
+static void write_csv_header(FILE *f)
+{
+  if (!f)
+    return;
   fprintf(f,
           "Topology,V,E,IsDigraph,IsWeighted,DomMode,EdgeProb,TimeMS,"
           "SubsetsGenerated,DominanceChecks,VertexChecks,NeighborChecks,"
           "SolutionsFound,OptSize,OptWeight\n");
 }
 
-static void write_csv_row(FILE* f, const BenchmarkResult* r) {
-  if (!f) return;
+static void write_csv_row(FILE *f, const BenchmarkResult *r)
+{
+  if (!f)
+    return;
   fprintf(f,
           "%s,%" PRIu16 ",%" PRIu32 ",%d,%d,%s,%.2f,%.4f,%" PRIu64 ",%" PRIu64
           ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu32 ",%.4f\n",
@@ -124,7 +132,8 @@ static void write_csv_row(FILE* f, const BenchmarkResult* r) {
           r->opt_solution_size, r->opt_solution_weight);
 }
 
-static void print_terminal_row(const BenchmarkResult* r) {
+static void print_terminal_row(const BenchmarkResult *r)
+{
   printf(" | %-14s | %3" PRIu16 " | %4" PRIu32
          " | %-7s | %-5s | %8.2f ms | %10" PRIu64 " | %4" PRIu32 " | %8.2f |\n",
          r->topology_name, r->num_vertices, r->num_edges,
@@ -137,10 +146,11 @@ static void print_terminal_row(const BenchmarkResult* r) {
 /* Função Auxiliar para Executar um Ensaio num Grafo Dado                    */
 /* ========================================================================= */
 
-static BenchmarkResult run_single_benchmark(const char* topology, Graph* g,
+static BenchmarkResult run_single_benchmark(const char *topology, Graph *g,
                                             DominanceType dom_type,
                                             bool is_weighted_optimization,
-                                            double p) {
+                                            double p)
+{
   BenchmarkResult res;
   snprintf(res.topology_name, sizeof(res.topology_name), "%s", topology);
   res.num_vertices = GraphGetNumVertices(g);
@@ -156,12 +166,15 @@ static BenchmarkResult run_single_benchmark(const char* topology, Graph* g,
   /* Obter tempo de CPU */
   double start_t = get_time_ms();
 
-  IndicesSet* opt_set = NULL;
+  IndicesSet *opt_set = NULL;
 
   /* Problema a resolver */
-  if (is_weighted_optimization) {
+  if (is_weighted_optimization)
+  {
     opt_set = GraphComputeMinWeightDominatingSetMode(g, dom_type);
-  } else {
+  }
+  else
+  {
     opt_set = GraphComputeMinDominatingSetMode(g, dom_type);
   }
 
@@ -177,11 +190,14 @@ static BenchmarkResult run_single_benchmark(const char* topology, Graph* g,
   res.solutions_found = g_solutions_found;
 
   /* Existe solucao otima */
-  if (opt_set) {
+  if (opt_set)
+  {
     res.opt_solution_size = IndicesSetGetNumElems(opt_set);
     res.opt_solution_weight = GraphComputeSetVertexWeight(g, opt_set);
     IndicesSetDestroy(&opt_set);
-  } else {
+  }
+  else
+  {
     res.opt_solution_size = 0;
     res.opt_solution_weight = 0.0;
   }
@@ -193,7 +209,8 @@ static BenchmarkResult run_single_benchmark(const char* topology, Graph* g,
 /* DEMONSTRAÇÃO DE USO DO BENCHMARK                                         */
 /* ========================================================================= */
 
-static void run_demo_benchmark(FILE* csv_file) {
+static void run_demo_benchmark(FILE *csv_file)
+{
   printf(
       "\n======================================================================"
       "=============================\n");
@@ -218,8 +235,9 @@ static void run_demo_benchmark(FILE* csv_file) {
   params.seed = 42;
 
   /* Gerar grafo sintético */
-  Graph* g = GraphGenRandomER(&params);
-  if (!g) return;
+  Graph *g = GraphGenRandomER(&params);
+  if (!g)
+    return;
 
   /* Executar benchmark e registar resultados */
   BenchmarkResult res =
@@ -257,7 +275,8 @@ static void run_demo_benchmark(FILE* csv_file) {
  * dominância.
  */
 
-int main(void) {
+int main(void)
+{
   printf(
       "========================================================================"
       "===========================\n");
@@ -268,14 +287,17 @@ int main(void) {
       "========================================================================"
       "===========================\n");
 
-  const char* csv_filename = "benchmark_results.csv";
-  FILE* csv_file = fopen(csv_filename, "w");
-  if (!csv_file) {
+  const char *csv_filename = "benchmark_results.csv";
+  FILE *csv_file = fopen(csv_filename, "w");
+  if (!csv_file)
+  {
     printf(
         "[AVISO] Não foi possível criar '%s'. Os testes serão executados sem "
         "exportação CSV.\n",
         csv_filename);
-  } else {
+  }
+  else
+  {
     write_csv_header(csv_file);
   }
 
@@ -284,7 +306,8 @@ int main(void) {
 
   /* TODO: Invoquem aqui as vossas funções de benchmark customizadas! */
 
-  if (csv_file) {
+  if (csv_file)
+  {
     fclose(csv_file);
     printf("\n[SUCESSO] Dados de demonstração guardados em '%s'.\n",
            csv_filename);
