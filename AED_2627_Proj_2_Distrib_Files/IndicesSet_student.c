@@ -18,8 +18,8 @@
 /*
  *  STUDENT NAME : Fábio Alexandre Coragem Espírito Santo
  *  STUDENT NUMBER : 132325
- *  STUDENT NAME :
- *  STUDENT NUMBER :
+ *  STUDENT NAME : Francisco Miguel Ferreira Almeida
+ *  STUDENT NUMBER : 103751
  */
 
 /*
@@ -45,11 +45,12 @@
 
 #include "IndicesSet.h"
 
-struct _IndicesSet {
+struct _IndicesSet
+{
   uint16_t range;     /**< Maximum capacity boundary [0, range - 1] */
   uint32_t num_elems; /**< Current number of active elements */
   uint32_t num_words; /**< Total number of 64-bit words in bitset */
-  uint64_t* bits;     /**< Dynamic array of 64-bit words storing bit flags */
+  uint64_t *bits;     /**< Dynamic array of 64-bit words storing bit flags */
 };
 
 /* ========================================================================= */
@@ -58,7 +59,8 @@ struct _IndicesSet {
 
 #if defined(_MSC_VER)
 #include <intrin.h>
-static inline int ctz64(uint64_t mask) {
+static inline int ctz64(uint64_t mask)
+{
   unsigned long index;
   _BitScanForward64(&index, mask);
   return (int)index;
@@ -66,21 +68,26 @@ static inline int ctz64(uint64_t mask) {
 static inline int popcount64(uint64_t mask) { return (int)__popcnt64(mask); }
 #elif defined(__GNUC__) || defined(__clang__)
 static inline int ctz64(uint64_t mask) { return __builtin_ctzll(mask); }
-static inline int popcount64(uint64_t mask) {
+static inline int popcount64(uint64_t mask)
+{
   return __builtin_popcountll(mask);
 }
 #else
-static inline int ctz64(uint64_t mask) {
+static inline int ctz64(uint64_t mask)
+{
   int count = 0;
-  while ((mask & 1ULL) == 0) {
+  while ((mask & 1ULL) == 0)
+  {
     mask >>= 1ULL;
     count++;
   }
   return count;
 }
-static inline int popcount64(uint64_t mask) {
+static inline int popcount64(uint64_t mask)
+{
   int count = 0;
-  while (mask > 0) {
+  while (mask > 0)
+  {
     count += (int)(mask & 1ULL);
     mask >>= 1ULL;
   }
@@ -93,18 +100,22 @@ static inline int popcount64(uint64_t mask) {
  *
  * Prevents dirty padding bits beyond range - 1 from corrupting operations.
  */
-static inline uint64_t get_last_word_mask(uint16_t range) {
+static inline uint64_t get_last_word_mask(uint16_t range)
+{
   uint16_t rem = range % 64;
-  if (rem == 0) return ~0ULL;
+  if (rem == 0)
+    return ~0ULL;
   return (1ULL << rem) - 1ULL;
 }
 
 /**
  * @brief Recomputes and updates the internal active element count (num_elems).
  */
-static void update_num_elems(IndicesSet* p) {
+static void update_num_elems(IndicesSet *p)
+{
   uint32_t count = 0;
-  for (uint32_t i = 0; i < p->num_words; i++) {
+  for (uint32_t i = 0; i < p->num_words; i++)
+  {
     count += (uint32_t)popcount64(p->bits[i]);
   }
   p->num_elems = count;
@@ -114,75 +125,99 @@ static void update_num_elems(IndicesSet* p) {
 /* Creation and Destruction                                                  */
 /* ========================================================================= */
 
-IndicesSet* IndicesSetCreateEmpty(uint16_t range) {
-  if (range == 0) return NULL;
-  IndicesSet* p = (IndicesSet*)malloc(sizeof(IndicesSet));
-  if (!p) return NULL;
+IndicesSet *IndicesSetCreateEmpty(uint16_t range)
+{
+  if (range == 0)
+    return NULL;
+  IndicesSet *p = (IndicesSet *)malloc(sizeof(IndicesSet));
+  if (!p)
+    return NULL;
   p->range = range;
   p->num_elems = 0;
   p->num_words = (uint32_t)((range + 63U) / 64U);
-  p->bits = (uint64_t*)calloc(p->num_words, sizeof(uint64_t));
-  if (!p->bits) {
+  p->bits = (uint64_t *)calloc(p->num_words, sizeof(uint64_t));
+  if (!p->bits)
+  {
     free(p);
     return NULL;
   }
   return p;
 }
 
-IndicesSet* IndicesSetCreateFull(uint16_t range) {
-  IndicesSet* p = IndicesSetCreateEmpty(range);
-  if (!p) return NULL;
+IndicesSet *IndicesSetCreateFull(uint16_t range)
+{
+  IndicesSet *p = IndicesSetCreateEmpty(range);
+  if (!p)
+    return NULL;
   IndicesSetFill(p);
   return p;
 }
 
-IndicesSet* IndicesSetCreateComplement(const IndicesSet* p) {
-  if (!p) return NULL;
-  IndicesSet* copy = IndicesSetCreateCopy(p);
-  if (!copy) return NULL;
+IndicesSet *IndicesSetCreateComplement(const IndicesSet *p)
+{
+  if (!p)
+    return NULL;
+  IndicesSet *copy = IndicesSetCreateCopy(p);
+  if (!copy)
+    return NULL;
   IndicesSetInvert(copy);
   return copy;
 }
 
-IndicesSet* IndicesSetCreateCopy(const IndicesSet* p) {
-  if (!p) return NULL;
-  IndicesSet* copy = IndicesSetCreateEmpty(p->range);
-  if (!copy) return NULL;
+IndicesSet *IndicesSetCreateCopy(const IndicesSet *p)
+{
+  if (!p)
+    return NULL;
+  IndicesSet *copy = IndicesSetCreateEmpty(p->range);
+  if (!copy)
+    return NULL;
   memcpy(copy->bits, p->bits, p->num_words * sizeof(uint64_t));
   copy->num_elems = p->num_elems;
   return copy;
 }
 
-void IndicesSetDestroy(IndicesSet** pp) {
-  if (!pp || !*pp) return;
-  IndicesSet* p = *pp;
-  if (p->bits) free(p->bits);
+void IndicesSetDestroy(IndicesSet **pp)
+{
+  if (!pp || !*pp)
+    return;
+  IndicesSet *p = *pp;
+  if (p->bits)
+    free(p->bits);
   free(p);
   *pp = NULL;
 }
 
-IndicesSet* IndicesSetCreateUnion(const IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return NULL;
-  IndicesSet* res = IndicesSetCreateCopy(p1);
-  if (!res) return NULL;
+IndicesSet *IndicesSetCreateUnion(const IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return NULL;
+  IndicesSet *res = IndicesSetCreateCopy(p1);
+  if (!res)
+    return NULL;
   IndicesSetUnion(res, p2);
   return res;
 }
 
-IndicesSet* IndicesSetCreateIntersection(const IndicesSet* p1,
-                                         const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return NULL;
-  IndicesSet* res = IndicesSetCreateCopy(p1);
-  if (!res) return NULL;
+IndicesSet *IndicesSetCreateIntersection(const IndicesSet *p1,
+                                         const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return NULL;
+  IndicesSet *res = IndicesSetCreateCopy(p1);
+  if (!res)
+    return NULL;
   IndicesSetIntersection(res, p2);
   return res;
 }
 
-IndicesSet* IndicesSetCreateDifference(const IndicesSet* p1,
-                                       const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return NULL;
-  IndicesSet* res = IndicesSetCreateCopy(p1);
-  if (!res) return NULL;
+IndicesSet *IndicesSetCreateDifference(const IndicesSet *p1,
+                                       const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return NULL;
+  IndicesSet *res = IndicesSetCreateCopy(p1);
+  if (!res)
+    return NULL;
   IndicesSetDifference(res, p2);
   return res;
 }
@@ -191,43 +226,55 @@ IndicesSet* IndicesSetCreateDifference(const IndicesSet* p1,
 /* Individual Element Operations                                             */
 /* ========================================================================= */
 
-bool IndicesSetContains(const IndicesSet* p, uint16_t v) {
-  if (!p || v >= p->range) return false;
+bool IndicesSetContains(const IndicesSet *p, uint16_t v)
+{
+  if (!p || v >= p->range)
+    return false;
   uint32_t word = v / 64;
   uint32_t bit = v % 64;
   return (p->bits[word] & (1ULL << bit)) != 0;
 }
 
-bool IndicesSetAdd(IndicesSet* p, uint16_t v) {
-  if (!p || v >= p->range) return false;
+bool IndicesSetAdd(IndicesSet *p, uint16_t v)
+{
+  if (!p || v >= p->range)
+    return false;
   uint32_t word = v / 64;
   uint32_t bit = v % 64;
   uint64_t mask = 1ULL << bit;
-  if (p->bits[word] & mask) return false;
+  if (p->bits[word] & mask)
+    return false;
   p->bits[word] |= mask;
   p->num_elems++;
   return true;
 }
 
-bool IndicesSetRemove(IndicesSet* p, uint16_t v) {
-  if (!p || v >= p->range) return false;
+bool IndicesSetRemove(IndicesSet *p, uint16_t v)
+{
+  if (!p || v >= p->range)
+    return false;
   uint32_t word = v / 64;
   uint32_t bit = v % 64;
   uint64_t mask = 1ULL << bit;
-  if (!(p->bits[word] & mask)) return false;
+  if (!(p->bits[word] & mask))
+    return false;
   p->bits[word] &= ~mask;
   p->num_elems--;
   return true;
 }
 
-void IndicesSetClear(IndicesSet* p) {
-  if (!p) return;
+void IndicesSetClear(IndicesSet *p)
+{
+  if (!p)
+    return;
   memset(p->bits, 0, p->num_words * sizeof(uint64_t));
   p->num_elems = 0;
 }
 
-void IndicesSetFill(IndicesSet* p) {
-  if (!p) return;
+void IndicesSetFill(IndicesSet *p)
+{
+  if (!p)
+    return;
   memset(p->bits, 0xFF, p->num_words * sizeof(uint64_t));
   p->bits[p->num_words - 1] &= get_last_word_mask(p->range);
   p->num_elems = p->range;
@@ -243,18 +290,20 @@ void IndicesSetFill(IndicesSet* p) {
  * theoretical explanations.
  * @param p Pointer to the IndicesSet to invert.
  */
-void IndicesSetInvert(IndicesSet* p) {
-  if (!p) return;
+void IndicesSetInvert(IndicesSet *p)
+{
+  if (!p)
+    return;
 
   /* Máscara para segurar os bits usados */
-  uint64_t mask = get_last_word_mask(p->range); 
+  uint64_t mask = get_last_word_mask(p->range);
 
   /* Para cada palavra (64 bits) */
   for (uint32_t i = 0; i < p->num_words; i++)
   {
     p->bits[i] = ~p->bits[i]; // Troca pelo complemento (0 -> 1 | 1 -> 0)
   }
-  
+
   /* Usa-se a máscara para limpar (meter a 0) os bits do padding */
   /* Para cada bit, só fica 1 quando os dois tiverem ( 1 & 1 = 1 ) */
   p->bits[p->num_words - 1] &= mask;
@@ -266,13 +315,15 @@ void IndicesSetInvert(IndicesSet* p) {
 /* Basic Properties and Predicates                                           */
 /* ========================================================================= */
 
-uint16_t IndicesSetGetRange(const IndicesSet* p) { return p ? p->range : 0; }
+uint16_t IndicesSetGetRange(const IndicesSet *p) { return p ? p->range : 0; }
 
-bool IndicesSetIsEmpty(const IndicesSet* p) {
+bool IndicesSetIsEmpty(const IndicesSet *p)
+{
   return p ? (p->num_elems == 0) : true;
 }
 
-uint32_t IndicesSetGetNumElems(const IndicesSet* p) {
+uint32_t IndicesSetGetNumElems(const IndicesSet *p)
+{
   return p ? p->num_elems : 0;
 }
 
@@ -285,14 +336,17 @@ uint32_t IndicesSetGetNumElems(const IndicesSet* p) {
  * @return true if every active element in p1 is also active in p2; false
  * otherwise.
  */
-bool IndicesSetIsSubset(const IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
+bool IndicesSetIsSubset(const IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
 
   /* Para cada palavra (64 bits) */
   for (uint32_t i = 0; i < p1->num_words; i++)
   {
     /* Verifica se existe um bit de p1 que não está em p2 */
-    if (p1->bits[i] & ~p2->bits[i]) {
+    if (p1->bits[i] & ~p2->bits[i])
+    {
       /* Então existe um elemento de p1 que não está em p2 e p1 não é um subset de p2 */
       return false;
     }
@@ -301,22 +355,31 @@ bool IndicesSetIsSubset(const IndicesSet* p1, const IndicesSet* p2) {
   return true;
 }
 
-bool IndicesSetIsEqual(const IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
-  for (uint32_t i = 0; i < p1->num_words; i++) {
-    if (p1->bits[i] != p2->bits[i]) return false;
+bool IndicesSetIsEqual(const IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
+  for (uint32_t i = 0; i < p1->num_words; i++)
+  {
+    if (p1->bits[i] != p2->bits[i])
+      return false;
   }
   return true;
 }
 
-bool IndicesSetIsDifferent(const IndicesSet* p1, const IndicesSet* p2) {
+bool IndicesSetIsDifferent(const IndicesSet *p1, const IndicesSet *p2)
+{
   return !IndicesSetIsEqual(p1, p2);
 }
 
-bool IndicesSetAreDisjoint(const IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
-  for (uint32_t i = 0; i < p1->num_words; i++) {
-    if ((p1->bits[i] & p2->bits[i]) != 0) return false;
+bool IndicesSetAreDisjoint(const IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
+  for (uint32_t i = 0; i < p1->num_words; i++)
+  {
+    if ((p1->bits[i] & p2->bits[i]) != 0)
+      return false;
   }
   return true;
 }
@@ -325,18 +388,24 @@ bool IndicesSetAreDisjoint(const IndicesSet* p1, const IndicesSet* p2) {
 /* In-Place Set Algebra                                                      */
 /* ========================================================================= */
 
-bool IndicesSetUnion(IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
-  for (uint32_t i = 0; i < p1->num_words; i++) {
+bool IndicesSetUnion(IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
+  for (uint32_t i = 0; i < p1->num_words; i++)
+  {
     p1->bits[i] |= p2->bits[i];
   }
   update_num_elems(p1);
   return true;
 }
 
-bool IndicesSetIntersection(IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
-  for (uint32_t i = 0; i < p1->num_words; i++) {
+bool IndicesSetIntersection(IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
+  for (uint32_t i = 0; i < p1->num_words; i++)
+  {
     p1->bits[i] &= p2->bits[i];
   }
   update_num_elems(p1);
@@ -352,8 +421,10 @@ bool IndicesSetIntersection(IndicesSet* p1, const IndicesSet* p2) {
  * @return true if operation succeeded; false if ranges are incompatible or
  * pointers are NULL.
  */
-bool IndicesSetDifference(IndicesSet* p1, const IndicesSet* p2) {
-  if (!p1 || !p2 || p1->range != p2->range) return false;
+bool IndicesSetDifference(IndicesSet *p1, const IndicesSet *p2)
+{
+  if (!p1 || !p2 || p1->range != p2->range)
+    return false;
 
   /* Para cada palavra (64 bits) */
   for (uint32_t i = 0; i < p1->num_words; i++)
@@ -371,39 +442,52 @@ bool IndicesSetDifference(IndicesSet* p1, const IndicesSet* p2) {
 /* Iterators                                                                 */
 /* ========================================================================= */
 
-int IndicesSetGetFirstElem(const IndicesSet* p) {
+int IndicesSetGetFirstElem(const IndicesSet *p)
+{
   return IndicesSetGetNextElemFrom(p, -1);
 }
 
-int IndicesSetGetNextElemFrom(const IndicesSet* p, int prev_v) {
-  if (!p || p->num_elems == 0) return -1;
+int IndicesSetGetNextElemFrom(const IndicesSet *p, int prev_v)
+{
+  if (!p || p->num_elems == 0)
+    return -1;
   int start = prev_v + 1;
-  if (start < 0) start = 0;
-  if (start >= p->range) return -1;
+  if (start < 0)
+    start = 0;
+  if (start >= p->range)
+    return -1;
 
   uint32_t start_word = (uint32_t)start / 64U;
   uint32_t start_bit = (uint32_t)start % 64U;
 
-  for (uint32_t i = start_word; i < p->num_words; i++) {
+  for (uint32_t i = start_word; i < p->num_words; i++)
+  {
     uint64_t word = p->bits[i];
-    if (i == start_word) {
+    if (i == start_word)
+    {
       word &= (~0ULL << start_bit);
     }
-    if (word != 0) {
+    if (word != 0)
+    {
       int bit = ctz64(word);
       int elem = (int)(i * 64U) + bit;
-      if (elem < p->range) return elem;
+      if (elem < p->range)
+        return elem;
     }
   }
   return -1;
 }
 
-bool IndicesSetNextSubset(IndicesSet* p) {
-  if (!p) return false;
+bool IndicesSetNextSubset(IndicesSet *p)
+{
+  if (!p)
+    return false;
   uint32_t i = 0;
-  while (i < p->num_words) {
+  while (i < p->num_words)
+  {
     p->bits[i]++;
-    if (p->bits[i] != 0) break;
+    if (p->bits[i] != 0)
+      break;
     i++;
   }
   p->bits[p->num_words - 1] &= get_last_word_mask(p->range);
@@ -415,20 +499,26 @@ bool IndicesSetNextSubset(IndicesSet* p) {
 /* Integrity and Invariants Verification                                     */
 /* ========================================================================= */
 
-bool IndicesSetCheckInvariants(const IndicesSet* p) {
-  if (!p || !p->bits || p->range == 0) return false;
-  if (p->num_words != (uint32_t)((p->range + 63U) / 64U)) return false;
+bool IndicesSetCheckInvariants(const IndicesSet *p)
+{
+  if (!p || !p->bits || p->range == 0)
+    return false;
+  if (p->num_words != (uint32_t)((p->range + 63U) / 64U))
+    return false;
 
   // Verify padding bits beyond range - 1 are strictly 0
   uint64_t last_mask = get_last_word_mask(p->range);
-  if ((p->bits[p->num_words - 1] & ~last_mask) != 0) return false;
+  if ((p->bits[p->num_words - 1] & ~last_mask) != 0)
+    return false;
 
   // Verify popcount consistency
   uint32_t actual_count = 0;
-  for (uint32_t i = 0; i < p->num_words; i++) {
+  for (uint32_t i = 0; i < p->num_words; i++)
+  {
     actual_count += (uint32_t)popcount64(p->bits[i]);
   }
-  if (actual_count != p->num_elems) return false;
+  if (actual_count != p->num_elems)
+    return false;
 
   return true;
 }
@@ -437,14 +527,17 @@ bool IndicesSetCheckInvariants(const IndicesSet* p) {
 /* Debug / Display                                                           */
 /* ========================================================================= */
 
-void IndicesSetDisplay(const IndicesSet* p) {
-  if (!p) {
+void IndicesSetDisplay(const IndicesSet *p)
+{
+  if (!p)
+  {
     printf("{ NULL }\n");
     return;
   }
   printf("{ ");
   for (int elem = IndicesSetGetFirstElem(p); elem != -1;
-       elem = IndicesSetGetNextElemFrom(p, elem)) {
+       elem = IndicesSetGetNextElemFrom(p, elem))
+  {
     printf("%d ", elem);
   }
   printf("} (range: %u, elems: %u)\n", p->range, p->num_elems);
