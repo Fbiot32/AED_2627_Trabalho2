@@ -246,13 +246,17 @@ void IndicesSetFill(IndicesSet* p) {
 void IndicesSetInvert(IndicesSet* p) {
   if (!p) return;
 
-  uint64_t mask = get_last_word_mask(p->range);
+  /* Máscara para segurar os bits usados */
+  uint64_t mask = get_last_word_mask(p->range); 
 
-  for (uint32_t  i = 0; i < p->num_words; i++)
+  /* Para cada palavra (64 bits) */
+  for (uint32_t i = 0; i < p->num_words; i++)
   {
-    p->bits[i] = ~p->bits[i];
+    p->bits[i] = ~p->bits[i]; // Troca pelo complemento (0 -> 1 | 1 -> 0)
   }
   
+  /* Usa-se a máscara para limpar (meter a 0) os bits do padding */
+  /* Para cada bit, só fica 1 quando os dois tiverem ( 1 & 1 = 1 ) */
   p->bits[p->num_words - 1] &= mask;
 
   update_num_elems(p);
@@ -284,10 +288,12 @@ uint32_t IndicesSetGetNumElems(const IndicesSet* p) {
 bool IndicesSetIsSubset(const IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-
+  /* Para cada palavra (64 bits) */
   for (uint32_t i = 0; i < p1->num_words; i++)
   {
+    /* Verifica se existe um bit de p1 que não está em p2 */
     if (p1->bits[i] & ~p2->bits[i]) {
+      /* Então existe um elemento de p1 que não está em p2 e p1 não é um subset de p2 */
       return false;
     }
   }
@@ -349,9 +355,10 @@ bool IndicesSetIntersection(IndicesSet* p1, const IndicesSet* p2) {
 bool IndicesSetDifference(IndicesSet* p1, const IndicesSet* p2) {
   if (!p1 || !p2 || p1->range != p2->range) return false;
 
-
+  /* Para cada palavra (64 bits) */
   for (uint32_t i = 0; i < p1->num_words; i++)
   {
+    /* p1 = p1 \ p2 (diferença de conjuntos)*/
     p1->bits[i] = p1->bits[i] & ~p2->bits[i];
   }
 
