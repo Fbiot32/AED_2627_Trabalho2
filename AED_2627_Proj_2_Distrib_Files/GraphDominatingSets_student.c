@@ -64,28 +64,33 @@ bool GraphIsDominatingSetMode(const Graph* g, const IndicesSet* vertSet,
                               DominanceType dom_type) {
   if (!g || !vertSet) return false;
 
+  /* Verificar se o tamanho de vertSet é igual ao tamanho do grafo g*/
   if (IndicesSetGetRange(vertSet) != GraphGetNumVertices(g)) return false;
 
   g_dominance_checks++;
-  const IndicesSet* iSet = GraphGetActiveVertices(g);
+  const IndicesSet* iSet = GraphGetActiveVertices(g); // IndiceSet para segurar os vértices ativos
 
   uint16_t num = GraphGetNumVertices(g);
-  uint16_t buffer[num];
+  uint16_t buffer[num];   // buffer para segurar vizinhos de vértices
 
   bool found = false;
   
+  /* Para cada vértice do grafo g */
   for (int v = IndicesSetGetFirstElem(iSet); v != -1; v = IndicesSetGetNextElemFrom(iSet, v))
   {
     g_vertex_checks ++;
+    /* Verificar se o vértice está no vertSet */
     if (!IndicesSetContains(vertSet, v)) {
 
       uint32_t num_neighbors;
+      /* Recolher os vizinhos dependendo do tipo de dominância*/
       if (dom_type == DOMINANCE_OUT) {
         num_neighbors = GraphGetActiveInNeighbors(g, v, buffer);
       } else {
         num_neighbors = GraphGetActiveOutNeighbors(g, v, buffer);
       }
       
+      /* Se o vértice não estar no vertSet, verificar se um vizinho está */
       for (uint32_t i = 0; i < num_neighbors; i++)
       {
         g_neighbor_checks++;
@@ -95,11 +100,13 @@ bool GraphIsDominatingSetMode(const Graph* g, const IndicesSet* vertSet,
         }
       }
 
+      /* Se o vértice não ter nenhum vizinho dentro do vertSet */
       if (!found) {
         return false;
       }
 
     }
+    /* Reiniciar para o próximo ciclo */
     found = false;
   }
 
@@ -126,40 +133,47 @@ IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
 
   uint16_t range = GraphGetNumVertices(g);
 
+  /* Verificar se o grafo g não está vazio */
   if (IndicesSetIsEmpty(GraphGetActiveVertices(g))) {
     return IndicesSetCreateEmpty(range);
   }
   
+  /* Candidato para o Set com mínimo número de vértices dominante */
   IndicesSet* candidate = IndicesSetCreateEmpty(range);
 
   if (candidate == NULL) {
     return NULL;
   }
 
+  /* Melhor solução encontrada */
   IndicesSet* best = NULL;
   uint32_t bestElements = range + 1;
 
+  /* Enquanto haver mais possibilidades de subsets */
   while (IndicesSetNextSubset(candidate))
   {
     g_subsets_generated++;
 
+    /* Se o candidato for dominante no grafo g */
     if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
       g_solutions_found++;
 
       uint32_t candidateElements = IndicesSetGetNumElems(candidate);
 
+      /* Se o candidato ter menos vértices que a melhor solução encontrada */
       if (candidateElements < bestElements) {
         g_best_updates++;
 
         bestElements = candidateElements;
 
+        /* O candidato passa a ser a melhor solução encontrada */
         IndicesSetDestroy(&best);
         best = IndicesSetCreateCopy(candidate);
-
       }
     }
   }
 
+  /* Limpar e devolver a melhor solução */
   IndicesSetDestroy(&candidate);
   return best;
 }
@@ -184,33 +198,40 @@ IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
   
   uint16_t range = GraphGetNumVertices(g);
 
+  /* Verificar se o grafo g não está vazio */
   if (IndicesSetIsEmpty(GraphGetActiveVertices(g))) {
     return IndicesSetCreateEmpty(range);
   }
 
+  /* Candidato para o Set com mínimo número de vértices dominante */
   IndicesSet* candidate = IndicesSetCreateEmpty(range);
 
   if (candidate == NULL) {
     return NULL;
   }
 
+  /* Melhor solução encontrada */
   IndicesSet* best = NULL;
   double bestWeight = INFINITY;
 
+  /* Enquanto haver mais possibilidades de subsets */
   while (IndicesSetNextSubset(candidate))
   {
     g_subsets_generated++;
 
+    /* Se o candidato for dominante no grafo g */
     if (GraphIsDominatingSetMode(g, candidate, dom_type)) {
       g_solutions_found++;
 
       double candidateWeight = GraphComputeSetVertexWeight(g, candidate);
 
+      /* Se o candidato tiver menos peso que a melhor solução encontrada */
       if (candidateWeight < bestWeight) {
         g_best_updates++;
 
         bestWeight = candidateWeight;
 
+        /* O candidato passa a ser a melhor solução encontrada */
         IndicesSetDestroy(&best);
         best = IndicesSetCreateCopy(candidate);
 
@@ -218,6 +239,7 @@ IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
     }
   }
 
+  /* Limpar e devolver a melhor solução */
   IndicesSetDestroy(&candidate);
   return best;
 }
