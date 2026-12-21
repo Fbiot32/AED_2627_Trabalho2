@@ -149,8 +149,8 @@ IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
   IndicesSet* best = NULL;
   uint32_t bestElements = range + 1; // Começa em range + 1, pois é maior do que qualquer outro conjunto
 
-  /* Enquanto houver mais possibilidades de subsets */
-  while (IndicesSetNextSubset(candidate))
+  /* Percorre enquanto houver mais possibilidades de subsets (inclui o vazio)*/
+  do
   {
     g_subsets_generated++;
 
@@ -171,7 +171,7 @@ IndicesSet* GraphComputeMinDominatingSetMode(const Graph* g,
         best = IndicesSetCreateCopy(candidate); // Guarda-se uma cópia e não um ponteiro pois o candidate muda a cada iteração
       }
     }
-  }
+  } while (IndicesSetNextSubset(candidate));
 
   /* Limpar e devolver a melhor solução */
   IndicesSetDestroy(&candidate);
@@ -214,8 +214,8 @@ IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
   IndicesSet* best = NULL;
   double bestWeight = INFINITY; // Começamos com INFINITY por ser maior do que todos os doubles
 
-  /* Enquanto houver mais possibilidades de subsets */
-  while (IndicesSetNextSubset(candidate))
+  /* Percorre enquanto houver mais possibilidades de subsets (inclui o vazio)*/
+  do
   {
     g_subsets_generated++;
 
@@ -236,7 +236,7 @@ IndicesSet* GraphComputeMinWeightDominatingSetMode(const Graph* g,
         best = IndicesSetCreateCopy(candidate); // Guarda-se uma cópia e não um ponteiro pois o candidate muda a cada iteração
       }
     }
-  }
+  } while (IndicesSetNextSubset(candidate));
 
   /* Limpar e devolver a melhor solução */
   IndicesSetDestroy(&candidate);
